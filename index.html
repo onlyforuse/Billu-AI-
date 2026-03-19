@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Billu AI | Professional Assistant</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a; /* Slate 900 */
+            color: #f8fafc;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(15px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-msg {
+            animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { transform: scale(0.8); opacity: 0.5; }
+            50% { transform: scale(1.2); opacity: 1; }
+        }
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background-color: #94a3b8;
+            border-radius: 50%;
+            display: inline-block;
+            margin: 0 2px;
+        }
+        .typing-dot:nth-child(1) { animation: pulse-dot 1.2s infinite ease-in-out; }
+        .typing-dot:nth-child(2) { animation: pulse-dot 1.2s infinite ease-in-out 0.2s; }
+        .typing-dot:nth-child(3) { animation: pulse-dot 1.2s infinite ease-in-out 0.4s; }
+
+        /* Glassmorphism Input Area */
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Image Hover Effects */
+        .img-container {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .img-container:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen">
+
+    <header class="glass-panel py-4 px-6 flex justify-between items-center z-20 shadow-lg">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-indigo-500 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                <i class="fa-solid fa-robot text-white text-xl"></i>
+            </div>
+            <div>
+                <h1 class="text-lg font-semibold tracking-wide">Billu AI</h1>
+                <p class="text-xs text-indigo-300 flex items-center gap-1">
+                    <span class="w-2 h-2 rounded-full bg-green-400 inline-block animate-pulse"></span> Online
+                </p>
+            </div>
+        </div>
+        <button onclick="showInfoPopup(event)" class="text-slate-400 hover:text-white transition group relative">
+            <i class="fa-solid fa-circle-info text-xl"></i>
+            <div id="infoTooltip" class="absolute hidden right-0 top-8 w-64 p-3 bg-slate-800 text-sm text-slate-200 rounded-xl shadow-2xl border border-slate-700 pointer-events-none z-50">
+                Type <strong>/image</strong> followed by a description to generate high-quality AI artwork.
+            </div>
+        </button>
+    </header>
+
+    <main id="chatbox" class="flex-1 overflow-y-auto p-4 md:p-6 lg:px-32 xl:px-64 flex flex-col gap-6 relative scroll-smooth">
+        <div class="flex gap-4 animate-msg mt-4">
+            <div class="w-8 h-8 rounded-full bg-indigo-500 flex-shrink-0 flex items-center justify-center mt-1">
+                <i class="fa-solid fa-robot text-xs"></i>
+            </div>
+            <div class="bg-slate-800 text-slate-200 rounded-2xl rounded-tl-none px-5 py-3 max-w-[85%] leading-relaxed shadow-sm">
+                Hello! I'm your professional AI assistant. How can I help you today? You can ask me questions, or ask me to generate images!
+            </div>
+        </div>
+    </main>
+
+    <footer class="glass-panel p-4 md:px-32 xl:px-64 pb-6 z-20">
+        <form id="chatForm" class="relative max-w-4xl mx-auto flex items-end gap-2">
+            <div class="relative flex-1 bg-slate-800 rounded-2xl border border-slate-700 focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500 transition-all shadow-inner overflow-hidden flex items-center">
+                <button type="button" class="pl-4 pr-2 text-slate-400 hover:text-indigo-400 transition" onclick="chatInput.value = '/image ' + chatInput.value; chatInput.focus();">
+                    <i class="fa-solid fa-image"></i>
+                </button>
+                <input id="chatInput" type="text" autocomplete="off" class="w-full bg-transparent text-white py-4 px-2 outline-none placeholder-slate-500" placeholder="Message Billu AI or type /image...">
+            </div>
+            <button id="sendButton" type="submit" class="w-14 h-14 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center transition-colors shadow-lg shadow-indigo-600/20 flex-shrink-0 disabled:opacity-50 disabled:cursor-not-allowed">
+                <i class="fa-solid fa-paper-plane text-lg translate-y-[1px] -translate-x-[1px]"></i>
+            </button>
+        </form>
+        <div class="text-center mt-2 text-xs text-slate-500">AI can make mistakes. Consider verifying important information.</div>
+    </footer>
+
+    <script>
+        const chatForm = document.getElementById("chatForm");
+        const sendButton = document.getElementById("sendButton");
+        const chatInput = document.getElementById('chatInput');
+        const chatbox = document.getElementById('chatbox');
+        let isWaiting = false;
+
+        chatInput.focus();
+
+        function scrollToBottom() {
+            chatbox.scrollTo({ top: chatbox.scrollHeight, behavior: 'smooth' });
+        }
+
+        function displayMessage(message, isUser) {
+            const msgContainer = document.createElement('div');
+            msgContainer.className = `flex gap-4 animate-msg ${isUser ? 'flex-row-reverse' : ''}`;
+
+            const avatar = document.createElement('div');
+            avatar.className = `w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center mt-1 shadow-sm ${isUser ? 'bg-slate-600' : 'bg-indigo-500'}`;
+            avatar.innerHTML = isUser ? '<i class="fa-solid fa-user text-xs"></i>' : '<i class="fa-solid fa-robot text-xs"></i>';
+
+            const bubble = document.createElement('div');
+            bubble.className = `rounded-2xl px-5 py-3 max-w-[85%] leading-relaxed shadow-sm break-words whitespace-pre-wrap ${
+                isUser 
+                ? 'bg-indigo-600 text-white rounded-tr-none' 
+                : 'bg-slate-800 text-slate-200 border border-slate-700/50 rounded-tl-none'
+            }`;
+            bubble.textContent = message;
+
+            msgContainer.appendChild(avatar);
+            msgContainer.appendChild(bubble);
+            chatbox.appendChild(msgContainer);
+            scrollToBottom();
+        }
+
+        const typingIndicatorId = 'typing-indicator';
+
+        function showTypingIndicator() {
+            const msgContainer = document.createElement('div');
+            msgContainer.id = typingIndicatorId;
+            msgContainer.className = `flex gap-4 animate-msg`;
+
+            const avatar = document.createElement('div');
+            avatar.className = `w-8 h-8 rounded-full bg-indigo-500 flex-shrink-0 flex items-center justify-center mt-1 shadow-sm`;
+            avatar.innerHTML = '<i class="fa-solid fa-robot text-xs"></i>';
+
+            const bubble = document.createElement('div');
+            bubble.className = `bg-slate-800 border border-slate-700/50 rounded-2xl rounded-tl-none px-5 py-4 max-w-[85%] shadow-sm flex items-center gap-1`;
+            bubble.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+
+            msgContainer.appendChild(avatar);
+            msgContainer.appendChild(bubble);
+            chatbox.appendChild(msgContainer);
+            scrollToBottom();
+        }
+
+        function removeTypingIndicator() {
+            const el = document.getElementById(typingIndicatorId);
+            if (el) el.remove();
+        }
+
+        function displayLargeImage(imageUrl) {
+            const overlay = document.createElement('div');
+            overlay.className = 'fixed inset-0 bg-slate-900/90 backdrop-blur-sm flex justify-center items-center z-50 animate-msg';
+            overlay.onclick = () => overlay.remove();
+
+            const imgWrapper = document.createElement('div');
+            imgWrapper.className = 'relative max-w-4xl max-h-[90vh] p-4 flex flex-col items-center';
+            
+            const largeImage = document.createElement('img');
+            largeImage.src = imageUrl;
+            largeImage.className = 'max-w-full max-h-[80vh] rounded-xl shadow-2xl object-contain';
+            largeImage.onclick = (e) => e.stopPropagation();
+
+            const controls = document.createElement('div');
+            controls.className = 'flex gap-4 mt-6';
+
+            const downloadBtn = document.createElement('button');
+            downloadBtn.innerHTML = '<i class="fa-solid fa-download mr-2"></i> Download HD';
+            downloadBtn.className = 'px-6 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-full shadow-lg transition-colors';
+            downloadBtn.onclick = (e) => {
+                e.stopPropagation();
+                const a = document.createElement('a');
+                a.href = imageUrl;
+                a.download = 'Billu-AI-Generated-Artwork.png';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            };
+
+            const closeBtn = document.createElement('button');
+            closeBtn.innerHTML = '<i class="fa-solid fa-xmark mr-2"></i> Close';
+            closeBtn.className = 'px-6 py-2 bg-slate-700 hover:bg-slate-600 text-white font-medium rounded-full shadow-lg transition-colors';
+            closeBtn.onclick = (e) => {
+                e.stopPropagation();
+                overlay.remove();
+            };
+
+            controls.appendChild(downloadBtn);
+            controls.appendChild(closeBtn);
+            imgWrapper.appendChild(largeImage);
+            imgWrapper.appendChild(controls);
+            overlay.appendChild(imgWrapper);
+            document.body.appendChild(overlay);
+        }
+
+        function displayImage(imageUrl) {
+            const msgContainer = document.createElement('div');
+            msgContainer.className = `flex gap-4 animate-msg`;
+
+            const avatar = document.createElement('div');
+            avatar.className = `w-8 h-8 rounded-full bg-indigo-500 flex-shrink-0 flex items-center justify-center mt-1 shadow-sm`;
+            avatar.innerHTML = '<i class="fa-solid fa-robot text-xs"></i>';
+
+            const bubble = document.createElement('div');
+            bubble.className = 'bg-slate-800 border border-slate-700/50 p-2 rounded-2xl rounded-tl-none shadow-sm max-w-xs md:max-w-sm img-container cursor-pointer relative group';
+            
+            const img = document.createElement('img');
+            img.src = imageUrl;
+            img.className = 'w-full h-auto rounded-xl';
+            
+            const hoverOverlay = document.createElement('div');
+            hoverOverlay.className = 'absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity rounded-xl flex items-center justify-center m-2';
+            hoverOverlay.innerHTML = '<i class="fa-solid fa-expand text-white text-3xl drop-shadow-lg"></i>';
+
+            bubble.onclick = () => displayLargeImage(imageUrl);
+
+            bubble.appendChild(img);
+            bubble.appendChild(hoverOverlay);
+            msgContainer.appendChild(avatar);
+            msgContainer.appendChild(bubble);
+            chatbox.appendChild(msgContainer);
+            scrollToBottom();
+        }
+
+        async function callApi(apiUrl, prompt, prependPersona = false) {
+            if (prependPersona) {
+                prompt = "Follow instructions precisely! If the user asks to generate, create or make an image, photo, or picture by describing it, You will reply with '/image' + description. Otherwise, You will respond normally. Avoid additional explanations." + prompt;
+            }
+            
+            isWaiting = true;
+            chatInput.disabled = true;
+            sendButton.disabled = true;
+            sendButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            showTypingIndicator();
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({prompt})
+                });
+                return await response.json();
+            } finally {
+                isWaiting = false;
+                chatInput.disabled = false;
+                sendButton.disabled = false;
+                sendButton.innerHTML = '<i class="fa-solid fa-paper-plane text-lg translate-y-[1px] -translate-x-[1px]"></i>';
+                removeTypingIndicator();
+                chatInput.focus();
+            }
+        }
+
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (isWaiting) return;
+
+            const message = chatInput.value.trim();
+            if (!message) return;
+
+            displayMessage(message, true);
+            chatInput.value = '';
+
+            const pk = "v1-Z0FBQUFBQnB1M054YjZHd2hVTjdJclBlTm9nN3EtQlp4eEpYZ1RLa3phdU1SZ193eEZKZS1yOXdkMzlxVEJhRldNaEtWek1qc1JnbTQxUkRyMjhRd0dYdDA0REN5X3J2SlE9PQ==";
+            const isImageReq = message.toLowerCase().startsWith('/image');
+            const apiUrl = isImageReq 
+                ? `https://backend.buildpicoapps.com/aero/run/image-generation-api?pk=${pk}`
+                : `https://backend.buildpicoapps.com/aero/run/llm-api?pk=${pk}`;
+
+            try {
+                const prependPersona = !isImageReq;
+                const prompt = isImageReq ? message.substring(6).trim() : message;
+                const data = await callApi(apiUrl, prompt, prependPersona);
+
+                if (data.status === 'success') {
+                    if (isImageReq) {
+                        displayImage(data.imageUrl);
+                    } else {
+                        if (data.text.trim().toLowerCase().startsWith('/image')) {
+                            const imageDescription = data.text.substring(data.text.toLowerCase().indexOf('/image') + 6).trim();
+                            
+                            // Visual cue that it's generating an image now
+                            showTypingIndicator();
+                            const imageData = await callApi(`https://backend.buildpicoapps.com/aero/run/image-generation-api?pk=${pk}`, imageDescription, false);
+                            
+                            if (imageData.status === 'success') {
+                                displayImage(imageData.imageUrl);
+                            } else {
+                                displayMessage('Failed to generate image. Please try again.', false);
+                            }
+                        } else {
+                            displayMessage(data.text, false);
+                        }
+                    }
+                } else {
+                    displayMessage('An error occurred communicating with the server.', false);
+                }
+            } catch (error) {
+                displayMessage('Network error. Please try again.', false);
+            }
+        });
+
+        function showInfoPopup(e) {
+            e.preventDefault();
+            const tooltip = document.getElementById("infoTooltip");
+            tooltip.classList.toggle("hidden");
+            setTimeout(() => {
+                if(!tooltip.classList.contains("hidden")) {
+                    tooltip.classList.add("hidden");
+                }
+            }, 4000);
+        }
+    </script>
+</body>
+</html>
